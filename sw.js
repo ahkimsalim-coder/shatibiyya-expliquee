@@ -1,7 +1,8 @@
-// Garde les pages (chiffrées) sur l'appareil : ouverture immédiate, mise à jour en arrière-plan.
-const CACHE = 'lectures-v5';
+// Pages (chiffrées) : on demande d'abord la version en ligne ; si le réseau est absent ou trop lent (4 s), on montre la copie gardée sur l'appareil.
+const CACHE = 'lectures-v6';
 self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
@@ -9,7 +10,10 @@ self.addEventListener('fetch', e => {
     const cle = r.mode === 'navigate' ? new URL(r.url).pathname.replace(/\/$/, '/index.html') : r;
     const vieux = await c.match(cle, {ignoreSearch: true});
     const neuf = fetch(r, {cache: 'no-cache'}).then(rep => { if (rep.ok) c.put(cle, rep.clone()); return rep; });
-    if (vieux) { e.waitUntil(neuf.catch(() => {})); return vieux; }
-    return neuf;
+    if (!vieux) return neuf;
+    e.waitUntil(neuf.catch(() => {}));
+    const delai = new Promise(ok => setTimeout(() => ok(null), 4000));
+    const rep = await Promise.race([neuf.catch(() => null), delai]);
+    return rep || vieux;
   }));
 });
