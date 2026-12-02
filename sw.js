@@ -1,5 +1,5 @@
 // Garde les pages (chiffrées) sur l'appareil : ouverture immédiate, mise à jour en arrière-plan.
-const CACHE = 'lectures-v4';
+const CACHE = 'lectures-v5';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
