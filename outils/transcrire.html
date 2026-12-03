@@ -19,22 +19,27 @@ small{color:#777}
 import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
 const P = new URLSearchParams(location.search);
 const MODELE = P.get("m") || "onnx-community/whisper-small";
+if (window.opener) window.opener.postMessage({ type: "charge" }, "*");
+const PREF = P.get("d");
 const etat = document.getElementById("etat"), resEl = document.getElementById("res");
 window.RES = []; window.FILE = []; window.PRET = false; window.ERREUR = null;
 let asr = null, occupe = false;
 async function charger() {
   const essais = [];
-  if (navigator.gpu) essais.push({ device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } });
+  if (PREF === "wasm") { essais.push({ device: "wasm", dtype: "q8" }); } else if (navigator.gpu) essais.push({ device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } });
   essais.push({ device: "wasm", dtype: "q8" });
   for (const o of essais) {
     try {
       etat.textContent = "Chargement du modèle (" + o.device + ")…";
+      let dern = 0;
+      o.progress_callback = (pr) => { const now = Date.now(); if (now - dern > 3000 && window.opener) { dern = now; window.opener.postMessage({ type: "prog", device: o.device, st: pr.status, f: pr.file, p: Math.round(pr.progress || 0) }, "*"); } };
+      if (window.opener) window.opener.postMessage({ type: "debut", device: o.device }, "*");
       asr = await pipeline("automatic-speech-recognition", MODELE, o);
       window.DEVICE = o.device; window.PRET = true;
       etat.textContent = "Prêt (" + o.device + ", " + MODELE + "). En attente du son…";
       if (window.opener) window.opener.postMessage({ type: "pret", device: o.device }, "*");
       return;
-    } catch (e) { window.ERREUR = String(e); }
+    } catch (e) { window.ERREUR = String(e); if (window.opener) window.opener.postMessage({ type: "echec", device: o.device, e: String(e).slice(0, 200) }, "*"); }
   }
   etat.textContent = "Erreur : " + window.ERREUR;
   if (window.opener) window.opener.postMessage({ type: "erreur", e: window.ERREUR }, "*");
