@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcription</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;background:#fff;color:#222}
+#etat{font-weight:600;margin-bottom:8px}
+#res{direction:rtl;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:18px;line-height:1.8;white-space:pre-wrap}
+small{color:#777}
+</style>
+</head>
+<body>
+<div id="etat">Chargement du modèle…</div>
+<small>Outil interne : reçoit le son d'un autre onglet et le transcrit (Whisper, dans le navigateur).</small>
+<div id="res"></div>
+<script type="module">
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
+const P = new URLSearchParams(location.search);
+const MODELE = P.get("m") || "onnx-community/whisper-small";
+const etat = document.getElementById("etat"), resEl = document.getElementById("res");
+window.RES = []; window.FILE = []; window.PRET = false; window.ERREUR = null;
+let asr = null, occupe = false;
+async function charger() {
+  const essais = [];
+  if (navigator.gpu) essais.push({ device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } });
+  essais.push({ device: "wasm", dtype: "q8" });
+  for (const o of essais) {
+    try {
+      etat.textContent = "Chargement du modèle (" + o.device + ")…";
+      asr = await pipeline("automatic-speech-recognition", MODELE, o);
+      window.DEVICE = o.device; window.PRET = true;
+      etat.textContent = "Prêt (" + o.device + ", " + MODELE + "). En attente du son…";
+      return;
+    } catch (e) { window.ERREUR = String(e); }
+  }
+  etat.textContent = "Erreur : " + window.ERREUR;
+}
+async function suivant() {
+  if (occupe || !asr || !window.FILE.length) return;
+  occupe = true;
+  const { t0, data } = window.FILE.shift();
+  try {
+    const t = performance.now();
+    const out = await asr(data, { language: "arabic", task: "transcribe", chunk_length_s: 30, stride_length_s: 5 });
+    const txt = (out.text || "").trim();
+    window.RES.push({ t0, txt, ms: Math.round(performance.now() - t) });
+    resEl.textContent += "[" + Math.round(t0) + "] " + txt + "\n";
+    etat.textContent = "Transcrit jusqu'à " + Math.round(t0 + data.length / 16000) + " s ; en file : " + window.FILE.length;
+  } catch (e) { window.ERREUR = String(e); etat.textContent = "Erreur : " + e; }
+  occupe = false; suivant();
+}
+window.addEventListener("message", ev => {
+  const d = ev.data;
+  if (!d || d.type !== "pcm") return;
+  window.FILE.push({ t0: d.t0, data: new Float32Array(d.data) });
+  suivant();
+});
+window.lire = (i) => window.RES.slice(i || 0).map(r => "[" + Math.round(r.t0) + "] " + r.txt).join("\n");
+charger().then(suivant);
+</script>
+</body>
+</html>
