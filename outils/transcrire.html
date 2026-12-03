@@ -32,10 +32,12 @@ async function charger() {
       asr = await pipeline("automatic-speech-recognition", MODELE, o);
       window.DEVICE = o.device; window.PRET = true;
       etat.textContent = "Prêt (" + o.device + ", " + MODELE + "). En attente du son…";
+      if (window.opener) window.opener.postMessage({ type: "pret", device: o.device }, "*");
       return;
     } catch (e) { window.ERREUR = String(e); }
   }
   etat.textContent = "Erreur : " + window.ERREUR;
+  if (window.opener) window.opener.postMessage({ type: "erreur", e: window.ERREUR }, "*");
 }
 async function suivant() {
   if (occupe || !asr || !window.FILE.length) return;
@@ -47,8 +49,9 @@ async function suivant() {
     const txt = (out.text || "").trim();
     window.RES.push({ t0, txt, ms: Math.round(performance.now() - t) });
     resEl.textContent += "[" + Math.round(t0) + "] " + txt + "\n";
+    if (window.opener) window.opener.postMessage({ type: "res", t0, txt, ms: Math.round(performance.now() - t) }, "*");
     etat.textContent = "Transcrit jusqu'à " + Math.round(t0 + data.length / 16000) + " s ; en file : " + window.FILE.length;
-  } catch (e) { window.ERREUR = String(e); etat.textContent = "Erreur : " + e; }
+  } catch (e) { window.ERREUR = String(e); etat.textContent = "Erreur : " + e; if (window.opener) window.opener.postMessage({ type: "erreur", e: String(e) }, "*"); }
   occupe = false; suivant();
 }
 window.addEventListener("message", ev => {
