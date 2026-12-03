@@ -15,6 +15,7 @@ small{color:#777}
 <div id="etat">Chargement du modèle…</div>
 <small>Outil interne : reçoit le son d'un autre onglet et le transcrit (Whisper, dans le navigateur).</small>
 <div id="res"></div>
+<script>window.__op=!!window.opener;document.title="T op="+window.__op;try{window.opener&&window.opener.postMessage({type:"html",op:window.__op},"*")}catch(e){document.title+=" err"}</script>
 <script type="module">
 import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
 const P = new URLSearchParams(location.search);
