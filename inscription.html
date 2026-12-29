@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="favicon.png?v=2">
+<title>Relecture · Miftâh al-ʿAshr</title>
+<!-- Page publique d'inscription des relecteurs (29 décembre 2026). Elle ne donne aucun accès aux livres :
+     elle prépare un message WhatsApp pour Salim (numéro lu dans codes.json), qui renvoie ensuite un code personnel. -->
+<style>
+body{margin:0;background:#2B3034;color:#2B3034;font-family:Georgia,serif;padding:16px;box-sizing:border-box}
+main{max-width:460px;margin:0 auto;background:#FBF8F1;border-radius:16px;padding:20px 18px}
+header{text-align:center}
+header img{width:72px;height:72px;border-radius:16px}
+h1{font-weight:normal;font-size:1.35rem;margin:10px 0 4px}
+.lg{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}
+.lg button{font:inherit;font-size:.9rem;border:1px solid #B8893B;background:none;color:#2B3034;border-radius:14px;padding:5px 12px;cursor:pointer}
+.lg button.on{background:#B8893B}
+p.intro{font-size:.95rem;line-height:1.45;color:#4a4f53}
+label{display:block;margin:14px 0 5px;font-size:.95rem}
+input,select,textarea{font:inherit;font-size:1rem;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #B8893B;background:#fff;color:#2B3034}
+textarea{min-height:70px}
+.cases label{margin:6px 0;display:flex;gap:8px;align-items:flex-start}
+.cases input{width:auto;margin-top:4px}
+button.envoi{font:inherit;font-size:1rem;width:100%;margin-top:18px;padding:12px;border-radius:10px;border:none;background:#25D366;color:#fff;cursor:pointer}
+button.envoi:disabled{background:#9aa;cursor:default}
+small{display:block;color:#6b6f72;margin-top:12px;line-height:1.4}
+#e{color:#a33;min-height:1.2em;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+<img src="icon-192.png" alt="">
+<h1 data-t="titre"></h1>
+<div class="lg"><button data-l="fr">Français</button><button data-l="en">English</button><button data-l="nl">Nederlands</button></div>
+</header>
+<p class="intro" data-t="intro"></p>
+<form id="f">
+<label for="nom" data-t="nom"></label><input id="nom" required autocomplete="name">
+<label for="tel" data-t="tel"></label><input id="tel" type="tel" required autocomplete="tel" placeholder="+44 7700 900000">
+<label data-t="quoi"></label>
+<div class="cases">
+<label><input type="checkbox" name="q" value="contenu"><span data-t="q1"></span></label>
+<label><input type="checkbox" name="q" value="fr"><span data-t="q2"></span></label>
+<label><input type="checkbox" name="q" value="en"><span data-t="q3"></span></label>
+<label><input type="checkbox" name="q" value="nl"><span data-t="q4"></span></label>
+</div>
+<label for="ijaza" data-t="ijaza"></label><input id="ijaza">
+<label for="via" data-t="via"></label><input id="via">
+<label for="mot" data-t="mot"></label><textarea id="mot"></textarea>
+<button class="envoi" id="b" data-t="envoi"></button>
+<p id="e"></p>
+</form>
+<small data-t="note"></small>
+</main>
+<script>
+var T={
+fr:{titre:"Relecture des livres",intro:"Merci de votre aide ! Remplissez ce petit formulaire : il prépare un message WhatsApp pour Ahkim Salim. Vous recevrez ensuite par WhatsApp votre lien et votre code personnel.",nom:"Votre nom complet",tel:"Votre numéro WhatsApp (avec l'indicatif du pays)",quoi:"Ce que vous pouvez relire",q1:"Le contenu (les lectures, les règles, les exemples)",q2:"La langue française",q3:"La langue anglaise",q4:"La langue néerlandaise",ijaza:"Ijâza dans les lectures, si vous en avez une (laquelle, de qui)",via:"Qui vous a transmis ce lien ?",mot:"Un mot pour Salim (facultatif)",envoi:"Envoyer sur WhatsApp",note:"Ce lien ne donne pas accès aux livres. Vos réponses vont seulement à Salim, sur WhatsApp ; elles ne sont enregistrées nulle part ailleurs.",manque:"Indiquez votre nom, votre numéro et au moins une case.",pas:"Les inscriptions ouvrent très bientôt. Merci de réessayer plus tard.",msg:"Inscription relecture"},
+en:{titre:"Reviewing the books",intro:"Thank you for your help! Fill in this short form: it prepares a WhatsApp message to Ahkim Salim. You will then receive your link and your personal code on WhatsApp.",nom:"Your full name",tel:"Your WhatsApp number (with country code)",quoi:"What you can review",q1:"The content (the readings, the rules, the examples)",q2:"The French language",q3:"The English language",q4:"The Dutch language",ijaza:"Ijâza in the readings, if you have one (which one, from whom)",via:"Who sent you this link?",mot:"A note for Salim (optional)",envoi:"Send on WhatsApp",note:"This link does not give access to the books. Your answers go only to Salim, on WhatsApp; they are not stored anywhere else.",manque:"Please give your name, your number and tick at least one box.",pas:"Sign-up opens very soon. Please try again later.",msg:"Review sign-up"},
+nl:{titre:"De boeken nalezen",intro:"Bedankt voor uw hulp! Vul dit korte formulier in: het maakt een WhatsApp-bericht voor Ahkim Salim klaar. Daarna krijgt u via WhatsApp uw link en uw persoonlijke code.",nom:"Uw volledige naam",tel:"Uw WhatsApp-nummer (met landcode)",quoi:"Wat u kunt nalezen",q1:"De inhoud (de lezingen, de regels, de voorbeelden)",q2:"Het Frans",q3:"Het Engels",q4:"Het Nederlands",ijaza:"Ijâza in de lezingen, als u er een hebt (welke, van wie)",via:"Wie heeft u deze link gestuurd?",mot:"Een woord voor Salim (niet verplicht)",envoi:"Versturen via WhatsApp",note:"Deze link geeft geen toegang tot de boeken. Uw antwoorden gaan alleen naar Salim, via WhatsApp; ze worden nergens anders bewaard.",manque:"Vul uw naam en nummer in en vink minstens één vakje aan.",pas:"De inschrijving gaat binnenkort open. Probeer het later opnieuw.",msg:"Inschrijving nalezen"}};
+var lg=(navigator.language||"fr").slice(0,2);if(!T[lg])lg="en";var WA="";
+function poser(l){lg=l;document.documentElement.lang=l;document.querySelectorAll("[data-t]").forEach(function(x){x.textContent=T[l][x.getAttribute("data-t")]});
+ document.querySelectorAll(".lg button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-l")===l)});document.getElementById("e").textContent=""}
+document.querySelectorAll(".lg button").forEach(function(b){b.onclick=function(){poser(b.getAttribute("data-l"))}});
+poser(lg);
+fetch("codes.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){WA=j.wa||""}).catch(function(){});
+document.getElementById("f").onsubmit=function(ev){ev.preventDefault();var t=T[lg],e=document.getElementById("e");
+ var v=function(id){return document.getElementById(id).value.trim()};
+ var q=[].map.call(document.querySelectorAll("input[name=q]:checked"),function(x){return x.parentNode.textContent.trim()});
+ if(!v("nom")||!v("tel")||!q.length){e.textContent=t.manque;return}
+ if(!WA){e.textContent=t.pas;return}
+ var m="["+t.msg+"]\n"+t.nom+" : "+v("nom")+"\n"+t.tel+" : "+v("tel")+"\n"+t.quoi+" : "+q.join(" ; ")+(v("ijaza")?"\nIjâza : "+v("ijaza"):"")+(v("via")?"\n"+t.via+" "+v("via"):"")+(v("mot")?"\n"+v("mot"):"")+"\nLangue/Language : "+lg;
+ location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(m)};
+</script>
+</body>
+</html>

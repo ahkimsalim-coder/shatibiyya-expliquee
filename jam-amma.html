@@ -28,7 +28,7 @@ p{color:#D8CFBD;font-size:.9rem;min-height:1.3em}
 <form id="f" hidden>
 <img src="icon-192.png" alt="">
 <h1>Jamʿ · Shâṭibiyya + Durra</h1>
-<input id="m" type="password" autocomplete="current-password" placeholder="Mot de passe / Wachtwoord / Password" required>
+<input id="m" type="password" autocomplete="current-password" placeholder="Mot de passe ou code / Wachtwoord of code / Password or code" required>
 <button>Ouvrir / Openen / Open</button>
 <p id="e"></p>
 </form>
@@ -38,19 +38,62 @@ p{color:#D8CFBD;font-size:.9rem;min-height:1.3em}
 var S="E3brS/MPPn6DxWveqMWvuQ==",V="Tmy4L5m8c5FyrnKP",N=150000;
 var LG="fr",AU="fr=jam-amma.html,nl=jam-amma.html,en=jam-amma-en.html";if(LG){var lg="fr";try{lg=localStorage.getItem("langue")||"fr"}catch(e){}if(lg!==LG){if(AU.indexOf("=")<0){location.replace(AU+location.hash);return}var M={};AU.split(",").forEach(function(x){var p=x.split("=");M[p[0]]=p[1]});var c=M[lg]||M.fr;if(c&&c!==location.pathname.split("/").pop()){location.replace(c+location.hash);return}}}
 function u(s){var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
-async function ouvrir(m){
+// Accès (29 décembre 2026) : mot de passe commun de Salim (« mdp »), ou code personnel de relecteur (« code »).
+// Un code ouvre son entrée dans codes.json (nom + mot de passe chiffrés avec le code) ; une entrée retirée = code coupé.
+// Avec un code : nom du relecteur en filigrane sur chaque page + bouton « Remarque » (WhatsApp de Salim).
+function L(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function SS(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
+var RV=null;
+function lgue(){var l=LG||L("langue")||"fr";return l==="nl"||l==="en"?l:"fr"}
+async function ouvrir(m,garder){
  var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(m),"PBKDF2",false,["deriveKey"]);
  var c=await crypto.subtle.deriveKey({name:"PBKDF2",salt:u(S),iterations:N,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"]);
  var t=await crypto.subtle.decrypt({name:"AES-GCM",iv:u(V)},c,u(document.getElementById("d").textContent.trim()));
- try{localStorage.setItem("mdp",m)}catch(e){}
+ if(garder){L("mdp",m);L("code",null)}
  var h=await new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream("gzip"))).text();document.open();document.write(h);document.close();
+ if(RV)marquer(RV);
+}
+async function cle(code){
+ var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveBits"]);
+ var b=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode("relecture-miftah"),iterations:N,hash:"SHA-256"},k,512));
+ return {id:Array.prototype.map.call(b.slice(32,48),function(x){return(x<16?"0":"")+x.toString(16)}).join(""),k:b.slice(0,32)};
+}
+async function parCode(code){
+ code=code.trim().toLowerCase();
+ var r=await fetch("codes.json",{cache:"no-store"});if(!r.ok)throw "reseau";var liste=await r.json(),c=null;
+ try{c=JSON.parse(SS("relecteur"))}catch(e){}
+ if(!c||c.code!==code){
+  var d=await cle(code),e=liste.r[d.id];if(!e)throw "inconnu";
+  var ak=await crypto.subtle.importKey("raw",d.k,"AES-GCM",false,["decrypt"]);
+  var p=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u(e.i)},ak,u(e.c))));
+  c={code:code,id:d.id,m:p.m,nom:p.nom};SS("relecteur",JSON.stringify(c));
+ }else if(!liste.r[c.id]){SS("relecteur",null);throw "inconnu"}
+ RV={nom:c.nom,wa:liste.wa||""};
+ await ouvrir(c.m,false);L("code",code);L("mdp",null);
+}
+function marquer(r){
+ var lg=(document.documentElement.lang||"").slice(0,2);if(lg!=="nl"&&lg!=="en"&&lg!=="fr")lg=lgue();var T={fr:["relecture · ne pas diffuser","Remarque"],nl:["proeflezing · niet verspreiden","Opmerking"],en:["review copy · do not share","Comment"]}[lg];
+ var x=(r.nom+" · "+T[0]).replace(/[<>&"']/g,"");
+ var svg='<svg xmlns="http://www.w3.org/2000/svg" width="420" height="240"><text x="210" y="125" text-anchor="middle" transform="rotate(-28 210 120)" font-family="Georgia,serif" font-size="17" fill="#7a6a4a" fill-opacity="0.2">'+x+'</text></svg>';
+ var d=document.createElement("div");d.id="filigrane-relecture";d.setAttribute("aria-hidden","true");
+ d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:2147483646;background:url(\"data:image/svg+xml,"+encodeURIComponent(svg)+"\") repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact";
+ var b=null;
+ if(r.wa){b=document.createElement("a");b.id="remarque-relecture";b.textContent="✎ "+T[1];b.target="_blank";b.rel="noopener";
+  b.style.cssText="position:fixed;right:0;top:42%;z-index:2147483647;background:#B8893B;color:#2B3034;font:14px/1 Georgia,serif;padding:9px 10px 9px 12px;border-radius:16px 0 0 16px;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:.92";
+  b.onclick=function(){var Q={fr:["Vers ou page","Remarque"],nl:["Vers of pagina","Opmerking"],en:["Verse or page","Comment"]}[lg];
+   b.href="https://wa.me/"+r.wa+"?text="+encodeURIComponent("[Relecture] "+document.title+(location.hash?" "+location.hash:"")+"\n"+Q[0]+" : \n"+Q[1]+" : ")}}
+ var st=document.createElement("style");st.textContent="@media print{#remarque-relecture{display:none!important}}";
+ function poser(){var h=document.documentElement;if(!document.getElementById(d.id))h.appendChild(d);if(b&&!document.getElementById(b.id))h.appendChild(b);if(!st.isConnected)h.appendChild(st)}
+ poser();new MutationObserver(poser).observe(document.documentElement,{childList:true});
 }
 if("serviceWorker" in navigator)try{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){})}catch(e){}
-var f=document.getElementById("f"),m=null;try{m=localStorage.getItem("mdp")}catch(e){}
+var f=document.getElementById("f"),m=L("mdp"),rc=L("code");
 function form(){f.hidden=false;document.getElementById("m").focus()}
-f.onsubmit=function(ev){ev.preventDefault();document.getElementById("e").textContent="…";
- ouvrir(document.getElementById("m").value).catch(function(){document.getElementById("e").textContent="Mot de passe incorrect / Onjuist wachtwoord / Wrong password"})};
-if(m)ouvrir(m).catch(function(){try{localStorage.removeItem("mdp")}catch(e){}form()});else form();
+f.onsubmit=function(ev){ev.preventDefault();var v=document.getElementById("m").value,e=document.getElementById("e");e.textContent="…";
+ ouvrir(v,true).catch(function(){return parCode(v)}).catch(function(x){e.textContent=x==="reseau"?"Pas de connexion / Geen verbinding / No connection":"Mot de passe ou code incorrect / Onjuist wachtwoord of code / Wrong password or code"})};
+if(m)ouvrir(m,true).catch(function(){L("mdp",null);rc?parCode(rc).catch(function(){form()}):form()});
+else if(rc)parCode(rc).catch(function(x){if(x==="inconnu")L("code",null);form()});
+else form();
 })();
 </script>
 </body>
