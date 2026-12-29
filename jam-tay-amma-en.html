@@ -80,7 +80,7 @@ function marquer(r){
  var b=null;
  if(r.wa){b=document.createElement("a");b.id="remarque-relecture";b.textContent="✎ "+T[1];b.target="_blank";b.rel="noopener";
   b.style.cssText="position:fixed;right:0;top:42%;z-index:2147483647;background:#B8893B;color:#2B3034;font:14px/1 Georgia,serif;padding:9px 10px 9px 12px;border-radius:16px 0 0 16px;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:.92";
-  b.onclick=function(){var Q={fr:["Vers ou page","Remarque"],nl:["Vers of pagina","Opmerking"],en:["Verse or page","Comment"]}[lg];
+  b.onclick=function(){var Q={fr:["Vers ou page","Remarque (vous pouvez aussi joindre une capture ou un vocal)"],nl:["Vers of pagina","Opmerking (u kunt ook een schermafbeelding of spraakbericht toevoegen)"],en:["Verse or page","Comment (you can also add a screenshot or a voice message)"]}[lg];
    b.href="https://wa.me/"+r.wa+"?text="+encodeURIComponent("[Relecture] "+document.title+(location.hash?" "+location.hash:"")+"\n"+Q[0]+" : \n"+Q[1]+" : ")}}
  var st=document.createElement("style");st.textContent="@media print{#remarque-relecture{display:none!important}}";
  function poser(){var h=document.documentElement;if(!document.getElementById(d.id))h.appendChild(d);if(b&&!document.getElementById(b.id))h.appendChild(b);if(!st.isConnected)h.appendChild(st)}
